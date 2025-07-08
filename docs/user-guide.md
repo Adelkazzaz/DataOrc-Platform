@@ -1,4 +1,5 @@
 # User Guide
+
 # DataOrch-Platform
 
 ## 1. Introduction
@@ -22,17 +23,20 @@ DataOrch-Platform is a real-time data orchestration and analytics platform that 
 #### Local Development Setup
 
 1. Clone the repository:
+
    ```bash
    git clone https://github.com/yourusername/DataOrch-Platform.git
    cd DataOrch-Platform
    ```
 
 2. Start the platform using Docker Compose:
+
    ```bash
    docker-compose up -d
    ```
 
 3. Verify all services are running:
+
    ```bash
    docker-compose ps
    ```
@@ -40,16 +44,19 @@ DataOrch-Platform is a real-time data orchestration and analytics platform that 
 #### Kubernetes Deployment
 
 1. Start Minikube:
+
    ```bash
    minikube start --memory=8192 --cpus=4
    ```
 
 2. Deploy the platform:
+
    ```bash
    kubectl apply -f k8s/
    ```
 
 3. Verify all pods are running:
+
    ```bash
    kubectl get pods
    ```
@@ -57,9 +64,9 @@ DataOrch-Platform is a real-time data orchestration and analytics platform that 
 ### 2.3 Accessing Components
 
 - **Kafka**: Not directly accessible (internal service)
-- **API**: http://localhost:8080/api/v1/
-- **Grafana**: http://localhost:3000 (default credentials: admin/admin)
-- **Prometheus**: http://localhost:9090
+- **API**: <http://localhost:8080/api/v1/>
+- **Grafana**: <http://localhost:3000> (default credentials: admin/admin)
+- **Prometheus**: <http://localhost:9090>
 
 ## 3. Data Ingestion
 
@@ -139,16 +146,19 @@ producer.send(record);
 #### Events API
 
 - **List Events**:
+
   ```
   GET /api/v1/events?type=page_view&source=web_app&from=2023-04-25T00:00:00Z&to=2023-04-25T23:59:59Z
   ```
 
 - **Get Event Summary**:
+
   ```
   GET /api/v1/events/summary?type=page_view&group_by=source&from=2023-04-25T00:00:00Z&to=2023-04-25T23:59:59Z
   ```
 
 - **Get Event Details**:
+
   ```
   GET /api/v1/events/550e8400-e29b-41d4-a716-446655440000
   ```
@@ -156,18 +166,20 @@ producer.send(record);
 #### Metrics API
 
 - **Get System Metrics**:
+
   ```
   GET /api/v1/metrics?name=event_count&from=2023-04-25T00:00:00Z&to=2023-04-25T23:59:59Z
   ```
 
 - **Get Metric Trends**:
+
   ```
   GET /api/v1/metrics/trends?name=event_count&interval=hour&from=2023-04-25T00:00:00Z&to=2023-04-25T23:59:59Z
   ```
 
 ### 4.2 Grafana Dashboards
 
-1. **Log in to Grafana** at http://localhost:3000 (default credentials: admin/admin)
+1. **Log in to Grafana** at <http://localhost:3000> (default credentials: admin/admin)
 
 2. **Navigate to Dashboards** from the left sidebar
 
@@ -244,7 +256,7 @@ GET /api/v1/health/database
 
 ### 6.2 Prometheus Metrics
 
-Access Prometheus at http://localhost:9090 to query metrics directly:
+Access Prometheus at <http://localhost:9090> to query metrics directly:
 
 - `kafka_topic_partitions`: Number of partitions per topic
 - `kafka_consumer_lag`: Consumer lag by consumer group
@@ -279,6 +291,7 @@ Error: Connection to node -1 could not be established
 ```
 
 **Solution**: Check if Kafka is running and accessible:
+
 ```bash
 docker-compose ps kafka
 ```
@@ -290,6 +303,7 @@ Error: Failed to get broadcast
 ```
 
 **Solution**: Check Spark logs and ensure enough memory is allocated:
+
 ```bash
 docker-compose logs spark-master
 ```
@@ -301,6 +315,7 @@ Error: Could not connect to database
 ```
 
 **Solution**: Verify PostgreSQL is running and credentials are correct:
+
 ```bash
 docker-compose logs postgres
 ```
@@ -330,7 +345,7 @@ For additional support:
 
 1. Check the project documentation in the `docs/` directory
 2. Submit issues on GitHub
-3. Contact the project maintainers at support@dataorch-platform.example.com
+3. Contact the project maintainers at <support@dataorch-platform.example.com>
 
 ## 8. Advanced Usage
 
@@ -356,6 +371,7 @@ Configure data retention policies:
 To scale the platform:
 
 1. **Kafka**: Add more brokers and increase partitions
+
    ```bash
    # Update docker-compose.yml to add more Kafka brokers
    # Then run:
@@ -363,6 +379,7 @@ To scale the platform:
    ```
 
 2. **Spark**: Add more workers
+
    ```bash
    # Update docker-compose.yml to add more Spark workers
    # Then run:
@@ -370,6 +387,7 @@ To scale the platform:
    ```
 
 3. **API**: Add more instances
+
    ```bash
    # Update docker-compose.yml to add more API instances
    # Then run:
@@ -383,4 +401,4 @@ To scale the platform:
 - **Partition**: A division of a Kafka topic for parallel processing
 - **Consumer Group**: A group of consumers that cooperate to consume data from topics
 - **Windowing**: Grouping data into time-based windows for processing
-- **Watermarking**: A technique to handle late-arriving data in stream processing 
+- **Watermarking**: A technique to handle late-arriving data in stream processing
