@@ -23,3 +23,72 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+
+# =========================
+# Rust / Cargo
+# =========================
+# Build artifacts
+/backend/target/
+**/target/
+
+# Cargo lock file — usually commit for binaries, ignore for libraries.
+# Since this is an application (backend), you SHOULD commit Cargo.lock.
+# If you want to ignore it anyway, uncomment the line below:
+# /backend/Cargo.lock
+
+# =========================
+# Environment / Secrets
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+/backend/logs/
+
+# =========================
+# IDE / Editor
+# =========================
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Test / Coverage
+# =========================
+/backend/coverage/
+*.profraw
+*.profdata
+lcov.info
+
+# =========================
+# Local runtime data
+# =========================
+/backend/data/
+/backend/tmp/
+/backend/uploads/
+/backend/static/generated/
+
+# =========================
+# Misc build
+# =========================
+/backend/*.pid
+/backend/*.sock
