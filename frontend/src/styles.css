@@ -82,7 +82,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .secondary-button:hover { background: #22333d; }
 .search-drawer { height: 46px; border: 1px solid #314652; background: #15242d; border-radius: 7px; display: flex; align-items: center; gap: 10px; padding: 0 13px; margin: -14px 0 22px; color: #8597a2; }
 .search-drawer input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
-.search-drawer kbd { color: #72838e; font-family: 'DM Mono'; font-size: 9px; }
+.search-results { display: grid; gap: 2px; max-height: 240px; overflow-y: auto; margin: -15px 0 22px; padding: 4px; border: 1px solid #314652; border-radius: 7px; background: #15242d; }
+.search-result { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 10px; color: var(--ink); text-align: left; border: 0; border-radius: 5px; background: transparent; font-size: 11px; }
+.search-result:hover { background: #20323b; }
+.search-result span, .search-empty { color: #81949e; font-size: 9px; }
+.search-empty { padding: 10px; }
 
 .filter-bar { min-height: 46px; border-top: 1px solid #1c2b34; border-bottom: 1px solid #1c2b34; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
 .filter-context, .filter-controls { display: flex; align-items: center; gap: 10px; }

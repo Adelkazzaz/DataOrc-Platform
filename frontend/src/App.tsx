@@ -88,6 +88,7 @@ function App() {
   const [region, setRegion] = useState('All regions')
   const [source, setSource] = useState('All sources')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const filteredCountries = useMemo(() => {
@@ -96,6 +97,12 @@ function App() {
   const filteredSeries = useMemo(() => visibleSeries(dashboardData.monthlySeries, range), [dashboardData.monthlySeries, range])
   const visibleSources = useMemo(() => source === 'All sources' ? dashboardData.sources : dashboardData.sources.filter((item) => item.name === source), [dashboardData.sources, source])
   const visibleAnomalies = useMemo(() => region === 'All regions' ? dashboardData.anomalies : dashboardData.anomalies.filter((item) => dashboardData.countries.find((country) => country.code === item.code)?.region === region), [dashboardData.anomalies, dashboardData.countries, region])
+
+  const matchingCountries = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return []
+    return dashboardData.countries.filter((country) => `${country.name} ${country.code}`.toLowerCase().includes(query)).slice(0, 6)
+  }, [dashboardData.countries, searchQuery])
 
   const viewTitle = navItems.find((item) => item.key === activeView)?.label ?? 'Global overview'
   const viewKicker = activeView === 'overview' ? 'Signal room · global pulse' : activeView === 'trust' ? 'Operational layer · provenance' : 'Signal room · decision workspace'
@@ -163,7 +170,7 @@ function App() {
             <div className="breadcrumbs"><span>DataOrc</span><span className="breadcrumb-slash">/</span><strong>{viewTitle}</strong></div>
           </div>
           <div className="topbar-actions">
-            <button className="icon-button" onClick={() => setSearchOpen(!searchOpen)} aria-label="Search"><Search size={18} /></button>
+            <button className="icon-button" onClick={() => { setSearchOpen((open) => !open); setSearchQuery('') }} aria-label="Search"><Search size={18} /></button>
             <button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><span /></button>
             <div className="avatar">AM</div>
           </div>
@@ -182,7 +189,10 @@ function App() {
             </div>
           </section>
 
-          {searchOpen && <div className="search-drawer"><Search size={17} /><input autoFocus placeholder="Search countries, metrics, or sources" /><kbd>ESC</kbd></div>}
+          {searchOpen && <>
+            <div className="search-drawer" role="search"><Search size={17} /><input autoFocus aria-label="Search countries" placeholder="Search countries by name or code" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearchOpen(false); setSearchQuery('') } }} /><kbd aria-hidden="true">ESC</kbd></div>
+            {searchQuery.trim() && <div className="search-results" role="group" aria-label="Country search results">{matchingCountries.length ? matchingCountries.map((country) => <button key={country.code} type="button" className="search-result" onClick={() => { setSelectedCountry(country.code); navigate('country'); setSearchOpen(false); setSearchQuery('') }}><strong>{country.name}</strong><span>{country.code} · {country.region}</span></button>) : <div className="search-empty">No matching countries in the demo data.</div>}</div>}
+          </>}
 
           <FilterBar range={range} setRange={setRange} region={region} setRegion={setRegion} source={source} setSource={setSource} resultCount={region === 'All regions' ? 195 : filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
 
