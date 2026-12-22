@@ -129,6 +129,14 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
+  function updateRegion(nextRegion: string) {
+    const nextCountries = nextRegion === 'All regions' ? dashboardData.countries : dashboardData.countries.filter((country) => country.region === nextRegion)
+    setRegion(nextRegion)
+    if (nextCountries.length && !nextCountries.some((country) => country.code === selectedCountry)) {
+      setSelectedCountry(nextCountries[0].code)
+    }
+  }
+
   function navigate(key: ViewKey) {
     setActiveView(key)
     window.history.pushState({}, '', routeByView[key])
@@ -210,7 +218,7 @@ function App() {
             {searchQuery.trim() && <div className="search-results" role="group" aria-label="Country search results">{matchingCountries.length ? matchingCountries.map((country) => <button key={country.code} type="button" className="search-result" onClick={() => { setSelectedCountry(country.code); navigate('country'); setSearchOpen(false); setSearchQuery('') }}><strong>{country.name}</strong><span>{country.code} · {country.region}</span></button>) : <div className="search-empty">No matching countries in the demo data.</div>}</div>}
           </>}
 
-          <FilterBar range={range} setRange={setRange} region={region} setRegion={setRegion} source={source} setSource={setSource} resultCount={filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
+          <FilterBar range={range} setRange={setRange} region={region} setRegion={updateRegion} source={source} setSource={setSource} resultCount={filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
 
           {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} monthlyData={filteredSeries} sourceList={visibleSources} />}
           {activeView === 'country' && <CountryView dataset={dashboardData} selectedCountry={selectedCountry} setSelectedCountry={setSelectedCountry} region={region} range={range} />}
