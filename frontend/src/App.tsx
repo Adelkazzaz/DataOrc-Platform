@@ -81,6 +81,10 @@ function downloadCsv(filename: string, rows: Array<Array<string | number>>) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+function mean(values: number[]) {
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
+}
+
 const navItems: Array<{ key: ViewKey; label: string; icon: typeof LayoutDashboard; section?: string }> = [
   { key: 'overview', label: 'Global overview', icon: LayoutDashboard },
   { key: 'country', label: 'Country explorer', icon: Globe2 },
@@ -110,6 +114,19 @@ function App() {
   const filteredCountries = useMemo(() => {
     return region === 'All regions' ? dashboardData.countries : dashboardData.countries.filter((country) => country.region === region)
   }, [dashboardData.countries, region])
+  const trendCountries = useMemo(() => filteredCountries.filter((country) => Boolean(dashboardData.countryTrends[country.code]?.length)), [filteredCountries, dashboardData.countryTrends])
+  const overviewMonthlySeries = useMemo(() => dashboardData.monthlySeries.map((point, index) => {
+    const monthPoints = trendCountries.map((country) => dashboardData.countryTrends[country.code]?.[index]).filter((item): item is MonthlyPoint => Boolean(item))
+    return {
+      ...point,
+      demand: mean(monthPoints.map((item) => item.demand)),
+      renewable: mean(monthPoints.map((item) => item.renewable)),
+      temperature: mean(monthPoints.map((item) => item.temperature)),
+      carbon: mean(monthPoints.map((item) => item.carbon)),
+      precipitation: mean(monthPoints.map((item) => item.precipitation)),
+    }
+  }), [dashboardData.countryTrends, dashboardData.monthlySeries, trendCountries])
+
   const filteredSeries = useMemo(() => visibleSeries(dashboardData.monthlySeries, range), [dashboardData.monthlySeries, range])
   const visibleSources = useMemo(() => source === 'All sources' ? dashboardData.sources : dashboardData.sources.filter((item) => item.name === source), [dashboardData.sources, source])
   const visibleAnomalies = useMemo(() => region === 'All regions' ? dashboardData.anomalies : dashboardData.anomalies.filter((item) => dashboardData.countries.find((country) => country.code === item.code)?.region === region), [dashboardData.anomalies, dashboardData.countries, region])
@@ -121,7 +138,7 @@ function App() {
   }, [dashboardData.countries, searchQuery])
 
   const viewTitle = navItems.find((item) => item.key === activeView)?.label ?? 'Global overview'
-  const viewKicker = activeView === 'overview' ? 'Signal room · global pulse' : activeView === 'trust' ? 'Operational layer · provenance' : 'Signal room · decision workspace'
+  const viewKicker = activeView === 'overview' ? 'Signal room · sample-country pulse' : activeView === 'trust' ? 'Operational layer · provenance' : 'Signal room · decision workspace'
 
   useEffect(() => {
     const onPopState = () => setActiveView(viewFromPath(window.location.pathname))
@@ -205,7 +222,7 @@ function App() {
             <div>
               <div className="eyebrow"><span className="eyebrow-mark" /> {viewKicker}</div>
               <h1>{activeView === 'overview' ? <>The pulse of <em>energy</em> is changing.</> : viewTitle}</h1>
-              <p className="page-description">{activeView === 'overview' ? 'A living view of how climate, economies, and electrons move together.' : getViewDescription(activeView)}</p>
+              <p className="page-description">{activeView === 'overview' ? 'Averages across sample countries with monthly trend data for the selected region.' : getViewDescription(activeView)}</p>
             </div>
             <div className="heading-actions">
               <button className="secondary-button" onClick={() => {}}><Download size={15} /> Export view</button>
@@ -220,7 +237,7 @@ function App() {
 
           <FilterBar range={range} setRange={setRange} region={region} setRegion={updateRegion} source={source} setSource={setSource} resultCount={filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
 
-          {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} monthlyData={filteredSeries} sourceList={visibleSources} />}
+          {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} trendCountries={trendCountries} monthlyData={visibleSeries(overviewMonthlySeries, range)} sourceList={visibleSources} />}
           {activeView === 'country' && <CountryView dataset={dashboardData} selectedCountry={selectedCountry} setSelectedCountry={setSelectedCountry} region={region} range={range} />}
           {activeView === 'climate' && <ClimateView dataset={dashboardData} metricDefinitions={trustData.metricDefinitions} monthlyData={filteredSeries} region={region} />}
           {activeView === 'anomalies' && <AnomaliesView anomalyList={visibleAnomalies} />}
@@ -260,32 +277,34 @@ function FilterSelect({ value, options, onChange, label }: { value: string; opti
   return <label className="filter-select"><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={14} /></label>
 }
 
-function OverviewView({ filteredCountries, monthlyData, sourceList }: { filteredCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[] }) {
+function OverviewView({ filteredCountries, trendCountries, monthlyData, sourceList }: { filteredCountries: Country[]; trendCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[] }) {
   const topCountries = [...filteredCountries].sort((a, b) => b.renewableShare - a.renewableShare).slice(0, 5)
+  const metricMean = (select: (country: Country) => number) => trendCountries.length ? mean(trendCountries.map(select)).toFixed(1) : '—'
+  const sampleScope = trendCountries.length ? `mean of ${trendCountries.length} sample countries` : 'no trend data for this region'
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="Renewable share" value="54.8%" trend="+3.2%" trendLabel="vs. last year" icon={Leaf} tone="lime" />
-        <KpiCard label="Electricity demand" value="29.6 TWh" trend="−1.8%" trendLabel="vs. last month" icon={Zap} tone="teal" negative />
-        <KpiCard label="Carbon intensity" value="287" unit="gCO₂/kWh" trend="−8.4%" trendLabel="vs. baseline" icon={Activity} tone="orange" negative />
+        <KpiCard label="Renewable share" value={metricMean((country) => country.renewableShare)} unit="%" trend="—" trendLabel={sampleScope} icon={Leaf} tone="lime" />
+        <KpiCard label="Electricity demand" value={metricMean((country) => country.demand)} unit="TWh" trend="—" trendLabel={sampleScope} icon={Zap} tone="teal" />
+        <KpiCard label="Carbon intensity" value={metricMean((country) => country.carbonIntensity)} unit="gCO₂/kWh" trend="—" trendLabel={sampleScope} icon={Activity} tone="orange" />
         <KpiCard label="Data freshness" value="Demo" unit="static sample data" trend="—" trendLabel="no live sync configured" icon={ShieldCheck} tone="violet" />
       </div>
 
       <div className="content-grid grid-main">
         <section className="panel trend-panel">
-          <PanelHeader title="Energy transition pulse" eyebrow="Global monthly signal" action="View detail" />
-          <div className="legend-row"><span><i className="legend-dot lime" /> Renewable share</span><span><i className="legend-dot orange" /> Electricity demand</span><span className="legend-note">Jan–Dec 2025</span></div>
-          <div className="chart-large"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={monthlyData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+          <PanelHeader title="Energy transition pulse" eyebrow={trendCountries.length ? `Mean of ${trendCountries.length} trend series` : 'No regional trend data'} action="View detail" />
+          <div className="legend-row"><span><i className="legend-dot lime" /> Renewable share</span><span><i className="legend-dot orange" /> Electricity demand</span><span className="legend-note">{trendCountries.length ? 'Monthly average · 2025' : 'No data for this region'}</span></div>
+          {trendCountries.length ? <div className="chart-large"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={monthlyData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
             <defs><linearGradient id="renewableFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a7e84b" stopOpacity={0.28} /><stop offset="100%" stopColor="#a7e84b" stopOpacity={0} /></linearGradient></defs>
             <CartesianGrid stroke="#26343f" vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="month" tick={{ fill: '#7f929f', fontSize: 11 }} axisLine={false} tickLine={false} />
-            <YAxis yAxisId="left" domain={[40, 65]} tick={{ fill: '#7f929f', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} />
-            <YAxis yAxisId="right" orientation="right" domain={[20, 45]} tick={{ fill: '#7f929f', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}`} />
+            <YAxis yAxisId="left" domain={['auto', 'auto']} tick={{ fill: '#7f929f', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} />
+            <YAxis yAxisId="right" orientation="right" domain={['auto', 'auto']} tick={{ fill: '#7f929f', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}`} />
             <Tooltip {...chartTooltip} formatter={(value, name) => { const numeric = Number(value ?? 0); const label = String(name); return [label === 'renewable' ? `${numeric}%` : `${numeric} TWh`, label === 'renewable' ? 'Renewable share' : 'Demand'] }} />
             <Area yAxisId="left" type="monotone" dataKey="renewable" stroke="#a7e84b" strokeWidth={2.5} fill="url(#renewableFill)" dot={false} />
             <Line yAxisId="right" type="monotone" dataKey="demand" stroke="#ff9b62" strokeWidth={2.2} dot={false} />
-          </ComposedChart></ResponsiveContainer></div>
-          <div className="chart-caption"><span><strong>+7.6 pts</strong> renewable share since Jan</span><span>Demand is cooling with the seasonal curve <ArrowDownRight size={14} /></span></div>
+          </ComposedChart></ResponsiveContainer></div> : <div className="chart-large chart-empty" role="status">No country trend series are available for this region in the demo dataset.</div>}
+          <div className="chart-caption"><span><strong>{trendCountries.length}</strong> trend series averaged</span><span>Selected-region sample data</span></div>
         </section>
 
         <section className="panel signal-panel">
