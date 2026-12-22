@@ -18,7 +18,6 @@ import {
   LayoutDashboard,
   Leaf,
   Menu,
-  RefreshCw,
   Search,
   Settings2,
   ShieldCheck,
@@ -90,7 +89,6 @@ function App() {
   const [source, setSource] = useState('All sources')
   const [searchOpen, setSearchOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [lastSync, setLastSync] = useState('4 min ago')
 
   const filteredCountries = useMemo(() => {
     return region === 'All regions' ? dashboardData.countries : dashboardData.countries.filter((country) => country.region === region)
@@ -107,11 +105,6 @@ function App() {
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
-
-  function handleSync() {
-    setLastSync('just now')
-    window.setTimeout(() => setLastSync('1 min ago'), 3500)
-  }
 
   function navigate(key: ViewKey) {
     setActiveView(key)
@@ -131,7 +124,7 @@ function App() {
           <button className="sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
 
-        <div className="workspace-chip"><span className="live-dot" /> LIVE WORKSPACE <span className="chip-chevron">⌄</span></div>
+        <div className="workspace-chip">DEMO WORKSPACE <span className="chip-chevron">⌄</span></div>
 
         <nav className="main-nav" aria-label="Dashboard navigation">
           <div className="nav-section-label">Workspace</div>
@@ -153,9 +146,8 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="pipeline-card">
-            <div className="pipeline-card-top"><span className="status-pulse" /> Pipeline healthy</div>
-            <div className="pipeline-progress"><span /></div>
-            <div className="pipeline-meta"><span>4 / 4 sources live</span><span>99.1%</span></div>
+            <div className="pipeline-card-top">Demo pipeline</div>
+            <div className="pipeline-meta"><span>4 sample sources</span><span>static data</span></div>
           </div>
           <button className="nav-item quiet"><Settings2 size={17} /><span>Workspace settings</span></button>
           <div className="sidebar-footnote"><span>v0.1.0 · demo data</span><span>UTC</span></div>
@@ -186,7 +178,7 @@ function App() {
             </div>
             <div className="heading-actions">
               <button className="secondary-button" onClick={() => {}}><Download size={15} /> Export view</button>
-              <button className="primary-button" onClick={handleSync}><RefreshCw size={15} /> Sync now</button>
+              <span className="secondary-button"><Database size={15} /> Demo data</span>
             </div>
           </section>
 
@@ -194,11 +186,11 @@ function App() {
 
           <FilterBar range={range} setRange={setRange} region={region} setRegion={setRegion} source={source} setSource={setSource} resultCount={region === 'All regions' ? 195 : filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
 
-          {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} monthlyData={filteredSeries} sourceList={visibleSources} lastSync={lastSync} />}
+          {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} monthlyData={filteredSeries} sourceList={visibleSources} />}
           {activeView === 'country' && <CountryView dataset={dashboardData} selectedCountry={selectedCountry} setSelectedCountry={setSelectedCountry} region={region} range={range} />}
           {activeView === 'climate' && <ClimateView dataset={dashboardData} metricDefinitions={trustData.metricDefinitions} monthlyData={filteredSeries} region={region} />}
           {activeView === 'anomalies' && <AnomaliesView anomalyList={visibleAnomalies} />}
-          {activeView === 'trust' && <TrustView sourceList={visibleSources} lastSync={lastSync} />}
+          {activeView === 'trust' && <TrustView sourceList={visibleSources} />}
         </div>
       </main>
     </div>
@@ -234,7 +226,7 @@ function FilterSelect({ value, options, onChange, label }: { value: string; opti
   return <label className="filter-select"><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={14} /></label>
 }
 
-function OverviewView({ filteredCountries, monthlyData, sourceList, lastSync }: { filteredCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[]; lastSync: string }) {
+function OverviewView({ filteredCountries, monthlyData, sourceList }: { filteredCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[] }) {
   const topCountries = [...filteredCountries].sort((a, b) => b.renewableShare - a.renewableShare).slice(0, 5)
   return (
     <>
@@ -242,7 +234,7 @@ function OverviewView({ filteredCountries, monthlyData, sourceList, lastSync }: 
         <KpiCard label="Renewable share" value="54.8%" trend="+3.2%" trendLabel="vs. last year" icon={Leaf} tone="lime" />
         <KpiCard label="Electricity demand" value="29.6 TWh" trend="−1.8%" trendLabel="vs. last month" icon={Zap} tone="teal" negative />
         <KpiCard label="Carbon intensity" value="287" unit="gCO₂/kWh" trend="−8.4%" trendLabel="vs. baseline" icon={Activity} tone="orange" negative />
-        <KpiCard label="Data freshness" value={lastSync === 'just now' ? 'LIVE' : '4m'} unit={lastSync === 'just now' ? 'All sources synced' : 'since last sync'} trend="99.1%" trendLabel="quality score" icon={ShieldCheck} tone="violet" />
+        <KpiCard label="Data freshness" value="Demo" unit="static sample data" trend="—" trendLabel="no live sync configured" icon={ShieldCheck} tone="violet" />
       </div>
 
       <div className="content-grid grid-main">
@@ -327,14 +319,14 @@ function AnomaliesView({ anomalyList }: { anomalyList: Anomaly[] }) {
   return <div className="anomaly-layout"><section className="panel anomaly-table-panel"><PanelHeader title="Detected anomalies" eyebrow={`Last 30 days · ${anomalyList.length} signals`} action="Tune detection" /><div className="anomaly-table"><div className="anomaly-row anomaly-header"><span>Signal</span><span>Metric</span><span>Value</span><span>When</span></div>{anomalyList.map((anomaly) => <button key={anomaly.id} className={`anomaly-row anomaly-button ${selected.id === anomaly.id ? 'selected' : ''}`} onClick={() => setSelectedId(anomaly.id)}><span className="anomaly-signal"><span className={`severity-dot ${anomaly.severity.toLowerCase()}`} /> <strong>{anomaly.country}</strong><small>{anomaly.id}</small></span><span>{anomaly.metric}</span><span className={`anomaly-value ${anomaly.severity.toLowerCase()}`}>{anomaly.value}</span><span className="anomaly-date">{anomaly.when}</span></button>)}</div></section><aside className="panel anomaly-detail"><div className="detail-top"><span className={`severity-pill ${selected.severity.toLowerCase()}`}>{selected.severity} signal</span><span>{selected.id}</span></div><h2>{selected.metric}</h2><p className="detail-country"><span className="country-avatar">{selected.code.slice(0, 1)}</span>{selected.country} · {selected.when}</p><div className="detail-value">{selected.value}<span>vs. baseline</span></div><div className="baseline-row"><span>Observed</span><strong>{selected.value}</strong></div><div className="baseline-row"><span>Expected</span><strong>{selected.baseline}</strong></div><div className="detail-context"><div className="context-label"><CircleDot size={15} /> Context</div><p>{selected.detail}</p></div><button className="primary-button full-button">Open investigation <ArrowUpRight size={15} /></button></aside></div>
 }
 
-function TrustView({ sourceList, lastSync }: { sourceList: Source[]; lastSync: string }) {
-  return <><div className="trust-hero panel"><div className="trust-hero-copy"><div className="eyebrow"><span className="eyebrow-mark" /> Data reliability layer</div><h2>Trust every number.</h2><p>DataOrc keeps the full path from source to insight visible — so your analysis can move quickly without losing its footing.</p></div><div className="trust-score-large"><div className="trust-score-circle"><strong>99.1</strong><span>/ 100</span></div><div><span>Overall quality</span><strong>Healthy</strong><small>Last run · {lastSync}</small></div></div></div><div className="source-grid">{sourceList.map((source) => <div className="panel source-card" key={source.name}><div className="source-card-top"><div className="source-logo" style={{ color: source.color, borderColor: `${source.color}44` }}>{source.name.slice(0, 1)}</div><span className={`status-tag ${source.status.toLowerCase()}`}>{source.status === 'Healthy' ? <Check size={12} /> : <AlertTriangle size={12} />}{source.status}</span></div><h3>{source.name}</h3><p>{source.type}</p><div className="source-stat-row"><div><span>Coverage</span><strong>{source.coverage}</strong></div><div><span>Quality</span><strong>{source.quality}%</strong></div></div><div className="source-freshness"><span className="source-status" style={{ background: source.color }} /> Last synced {source.lastSync}<ArrowUpRight size={14} /></div></div>)}</div><section className="panel lineage-panel"><PanelHeader title="Pipeline lineage" eyebrow="Current data path" action="View dbt docs" /><div className="lineage-flow"><LineageNode label="Source APIs" detail="4 connectors" tone="muted" /><span className="lineage-arrow">→</span><LineageNode label="Bronze" detail="Raw + immutable" tone="orange" /><span className="lineage-arrow">→</span><LineageNode label="Silver" detail="Typed + clean" tone="teal" /><span className="lineage-arrow">→</span><LineageNode label="Gold marts" detail="4 models" tone="lime" /><span className="lineage-arrow">→</span><LineageNode label="Dashboard" detail="Live view" tone="violet" /></div></section></>
+function TrustView({ sourceList }: { sourceList: Source[] }) {
+  return <><div className="trust-hero panel"><div className="trust-hero-copy"><div className="eyebrow"><span className="eyebrow-mark" /> Data reliability layer</div><h2>Trust every number.</h2><p>DataOrc keeps the full path from source to insight visible — so your analysis can move quickly without losing its footing.</p></div><div className="trust-score-large"><div className="trust-score-circle"><strong>99.1</strong><span>/ 100</span></div><div><span>Overall quality</span><strong>Healthy</strong><small>Demo values · not live</small></div></div></div><div className="source-grid">{sourceList.map((source) => <div className="panel source-card" key={source.name}><div className="source-card-top"><div className="source-logo" style={{ color: source.color, borderColor: `${source.color}44` }}>{source.name.slice(0, 1)}</div><span className={`status-tag ${source.status.toLowerCase()}`}>{source.status === 'Healthy' ? <Check size={12} /> : <AlertTriangle size={12} />}{source.status}</span></div><h3>{source.name}</h3><p>{source.type}</p><div className="source-stat-row"><div><span>Coverage</span><strong>{source.coverage}</strong></div><div><span>Quality</span><strong>{source.quality}%</strong></div></div><div className="source-freshness"><span className="source-status" style={{ background: source.color }} /> Sample timestamp {source.lastSync}<ArrowUpRight size={14} /></div></div>)}</div><section className="panel lineage-panel"><PanelHeader title="Pipeline lineage" eyebrow="Current data path" action="View dbt docs" /><div className="lineage-flow"><LineageNode label="Source APIs" detail="4 sample sources" tone="muted" /><span className="lineage-arrow">→</span><LineageNode label="Bronze" detail="Raw + immutable" tone="orange" /><span className="lineage-arrow">→</span><LineageNode label="Silver" detail="Typed + clean" tone="teal" /><span className="lineage-arrow">→</span><LineageNode label="Gold marts" detail="4 models" tone="lime" /><span className="lineage-arrow">→</span><LineageNode label="Dashboard" detail="Demo view" tone="violet" /></div></section></>
 }
 
 function LineageNode({ label, detail, tone }: { label: string; detail: string; tone: string }) { return <div className={`lineage-node ${tone}`}><span>{label}</span><small>{detail}</small></div> }
 
 function KpiCard({ label, value, unit, trend, trendLabel, icon: Icon, tone, negative }: { label: string; value: string; unit?: string; trend: string; trendLabel: string; icon: typeof Leaf; tone: string; negative?: boolean }) {
-  return <div className="kpi-card"><div className="kpi-card-head"><span>{label}</span><span className={`kpi-icon ${tone}`}><Icon size={16} /></span></div><div className="kpi-value">{value} {unit && <small>{unit}</small>}</div><div className="kpi-trend"><span className={negative ? 'trend-good' : 'trend-positive'}>{trend.startsWith('−') ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{trend}</span><span>{trendLabel}</span></div></div>
+  return <div className="kpi-card"><div className="kpi-card-head"><span>{label}</span><span className={`kpi-icon ${tone}`}><Icon size={16} /></span></div><div className="kpi-value">{value} {unit && <small>{unit}</small>}</div><div className="kpi-trend"><span className={negative ? 'trend-good' : 'trend-positive'}>{trend.startsWith('−') ? <ArrowDownRight size={13} /> : trend !== '—' ? <ArrowUpRight size={13} /> : null}{trend}</span><span>{trendLabel}</span></div></div>
 }
 
 function PanelHeader({ title, eyebrow, action }: { title: string; eyebrow: string; action?: string }) { return <div className="panel-header"><div><div className="panel-eyebrow">{eyebrow}</div><h2>{title}</h2></div>{action && <button className="panel-action">{action} <ArrowUpRight size={13} /></button>}</div> }
