@@ -1,5 +1,7 @@
 # DataOrc Climate — Recommended MVP Repository Architecture
 
+> **Status:** proposed target architecture, not the current implementation. The current repository contains a React/Vite dashboard with local demo data and a small Ntex example backend; the dashboard does not use the backend.
+
 ## 1. Design principle
 
 The MVP should be a modular Python ELT repository with clear separation between:
@@ -17,7 +19,7 @@ The repository should remain simple enough to run locally with Docker Compose, w
 
 ```text
 dataorc/
-├── README.md
+
 ├── LICENSE
 ├── .env.example
 ├── .gitignore

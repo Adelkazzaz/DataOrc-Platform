@@ -1,3 +1,8 @@
+# Proposed target architecture
+
+> This tree describes a future Python/dbt data platform, not the current React/Vite dashboard and small Ntex example backend.
+
+```text
 dataorc/
 ├── README.md
 ├── .env.example
@@ -54,3 +59,4 @@ dataorc/
 ├── infra/
 ├── docs/
 └── .github/workflows/
+```
