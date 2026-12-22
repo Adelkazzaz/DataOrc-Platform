@@ -274,7 +274,7 @@ function FilterBar({ range, setRange, region, setRegion, source, setSource, resu
     <div className="filter-bar">
       <div className="filter-context"><span className="filter-label">Filters</span><span className="filter-separator" /><span className="filter-result">Showing {resultCount} sample countries</span></div>
       <div className="filter-controls">
-        <FilterSelect label="Time range" value={range} options={['12 months', '6 months', '3 months', 'This year']} onChange={setRange} />
+        <FilterSelect label="Time range" value={range} options={['12 months', '6 months', '3 months']} onChange={setRange} />
         <FilterSelect label="Region" value={region} options={['All regions', 'Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania']} onChange={setRegion} />
         <FilterSelect label="Source" value={source} options={['All sources', 'NASA POWER', 'Ember', 'World Bank', 'OWID Energy']} onChange={setSource} />
         <button className="reset-filter" onClick={onReset}>Reset</button>
