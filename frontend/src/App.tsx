@@ -85,6 +85,16 @@ function mean(values: number[]) {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
 }
 
+function summarizeSources(sourceList: Source[]) {
+  const reviewCount = sourceList.filter((source) => source.status === 'Review').length
+  const count = sourceList.length
+  return {
+    quality: count ? mean(sourceList.map((source) => source.quality)).toFixed(1) : '—',
+    status: !count ? 'No sample sources' : reviewCount ? 'Review required' : 'Healthy',
+    description: !count ? 'No sample sources match this filter.' : reviewCount ? `${reviewCount} of ${count} sample source${count === 1 ? '' : 's'} need${reviewCount === 1 ? 's' : ''} review.` : `All ${count} sample source${count === 1 ? ' is' : 's are'} marked healthy.`,
+  }
+}
+
 const navItems: Array<{ key: ViewKey; label: string; icon: typeof LayoutDashboard; section?: string }> = [
   { key: 'overview', label: 'Global overview', icon: LayoutDashboard },
   { key: 'country', label: 'Country explorer', icon: Globe2 },
@@ -279,6 +289,7 @@ function FilterSelect({ value, options, onChange, label }: { value: string; opti
 
 function OverviewView({ filteredCountries, trendCountries, monthlyData, sourceList }: { filteredCountries: Country[]; trendCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[] }) {
   const topCountries = [...filteredCountries].sort((a, b) => b.renewableShare - a.renewableShare).slice(0, 5)
+  const sourceSummary = summarizeSources(sourceList)
   const metricMean = (select: (country: Country) => number) => trendCountries.length ? mean(trendCountries.map(select)).toFixed(1) : '—'
   const sampleScope = trendCountries.length ? `mean of ${trendCountries.length} sample countries` : 'no trend data for this region'
   return (
@@ -325,9 +336,9 @@ function OverviewView({ filteredCountries, trendCountries, monthlyData, sourceLi
         </section>
 
         <section className="panel quality-panel">
-          <PanelHeader title="Data trust" eyebrow="Latest run · 4 min ago" action="Open center" />
-          <div className="quality-score"><div className="score-ring"><div><strong>99.1</strong><span>/ 100</span></div></div><div><strong>Everything is in sync.</strong><p>All 4 sources passed their latest validation run.</p></div></div>
-          <div className="mini-source-list">{sourceList.slice(0, 3).map((source) => <div key={source.name} className="mini-source"><span className="source-status" style={{ background: source.color }} /><span>{source.name}</span><span className="mini-source-value">{source.quality}%</span></div>)}</div>
+          <PanelHeader title="Data trust" eyebrow="Sample source status" action="Open center" />
+          <div className="quality-score"><div className="score-ring"><div><strong>{sourceSummary.quality}</strong><span>/ 100</span></div></div><div><strong>{sourceSummary.status}</strong><p>{sourceSummary.description}</p></div></div>
+          <div className="mini-source-list">{sourceList.map((source) => <div key={source.name} className="mini-source"><span className="source-status" style={{ background: source.color }} /><span>{source.name}</span><span className="mini-source-value">{source.status} · {source.quality}%</span></div>)}</div>
         </section>
       </div>
     </>
@@ -378,7 +389,8 @@ function AnomaliesView({ anomalyList }: { anomalyList: Anomaly[] }) {
 }
 
 function TrustView({ sourceList }: { sourceList: Source[] }) {
-  return <><div className="trust-hero panel"><div className="trust-hero-copy"><div className="eyebrow"><span className="eyebrow-mark" /> Data reliability layer</div><h2>Trust every number.</h2><p>DataOrc keeps the full path from source to insight visible — so your analysis can move quickly without losing its footing.</p></div><div className="trust-score-large"><div className="trust-score-circle"><strong>99.1</strong><span>/ 100</span></div><div><span>Overall quality</span><strong>Healthy</strong><small>Demo values · not live</small></div></div></div><div className="source-grid">{sourceList.map((source) => <div className="panel source-card" key={source.name}><div className="source-card-top"><div className="source-logo" style={{ color: source.color, borderColor: `${source.color}44` }}>{source.name.slice(0, 1)}</div><span className={`status-tag ${source.status.toLowerCase()}`}>{source.status === 'Healthy' ? <Check size={12} /> : <AlertTriangle size={12} />}{source.status}</span></div><h3>{source.name}</h3><p>{source.type}</p><div className="source-stat-row"><div><span>Coverage</span><strong>{source.coverage}</strong></div><div><span>Quality</span><strong>{source.quality}%</strong></div></div><div className="source-freshness"><span className="source-status" style={{ background: source.color }} /> Sample timestamp {source.lastSync}<ArrowUpRight size={14} /></div></div>)}</div><section className="panel lineage-panel"><PanelHeader title="Pipeline lineage" eyebrow="Current data path" action="View dbt docs" /><div className="lineage-flow"><LineageNode label="Source APIs" detail="4 sample sources" tone="muted" /><span className="lineage-arrow">→</span><LineageNode label="Bronze" detail="Raw + immutable" tone="orange" /><span className="lineage-arrow">→</span><LineageNode label="Silver" detail="Typed + clean" tone="teal" /><span className="lineage-arrow">→</span><LineageNode label="Gold marts" detail="4 models" tone="lime" /><span className="lineage-arrow">→</span><LineageNode label="Dashboard" detail="Demo view" tone="violet" /></div></section></>
+  const sourceSummary = summarizeSources(sourceList)
+  return <><div className="trust-hero panel"><div className="trust-hero-copy"><div className="eyebrow"><span className="eyebrow-mark" /> Data reliability layer</div><h2>Trust every number.</h2><p>DataOrc keeps the full path from source to insight visible — so your analysis can move quickly without losing its footing.</p></div><div className="trust-score-large"><div className="trust-score-circle"><strong>{sourceSummary.quality}</strong><span>/ 100</span></div><div><span>Mean source quality</span><strong>{sourceSummary.status}</strong><small>{sourceSummary.description} Demo values · not live</small></div></div></div><div className="source-grid">{sourceList.map((source) => <div className="panel source-card" key={source.name}><div className="source-card-top"><div className="source-logo" style={{ color: source.color, borderColor: `${source.color}44` }}>{source.name.slice(0, 1)}</div><span className={`status-tag ${source.status.toLowerCase()}`}>{source.status === 'Healthy' ? <Check size={12} /> : <AlertTriangle size={12} />}{source.status}</span></div><h3>{source.name}</h3><p>{source.type}</p><div className="source-stat-row"><div><span>Coverage</span><strong>{source.coverage}</strong></div><div><span>Quality</span><strong>{source.quality}%</strong></div></div><div className="source-freshness"><span className="source-status" style={{ background: source.color }} /> Sample timestamp {source.lastSync}<ArrowUpRight size={14} /></div></div>)}</div><section className="panel lineage-panel"><PanelHeader title="Pipeline lineage" eyebrow="Current data path" action="View dbt docs" /><div className="lineage-flow"><LineageNode label="Source APIs" detail="4 sample sources" tone="muted" /><span className="lineage-arrow">→</span><LineageNode label="Bronze" detail="Raw + immutable" tone="orange" /><span className="lineage-arrow">→</span><LineageNode label="Silver" detail="Typed + clean" tone="teal" /><span className="lineage-arrow">→</span><LineageNode label="Gold marts" detail="4 models" tone="lime" /><span className="lineage-arrow">→</span><LineageNode label="Dashboard" detail="Demo view" tone="violet" /></div></section></>
 }
 
 function LineageNode({ label, detail, tone }: { label: string; detail: string; tone: string }) { return <div className={`lineage-node ${tone}`}><span>{label}</span><small>{detail}</small></div> }
