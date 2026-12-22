@@ -210,7 +210,7 @@ function App() {
             {searchQuery.trim() && <div className="search-results" role="group" aria-label="Country search results">{matchingCountries.length ? matchingCountries.map((country) => <button key={country.code} type="button" className="search-result" onClick={() => { setSelectedCountry(country.code); navigate('country'); setSearchOpen(false); setSearchQuery('') }}><strong>{country.name}</strong><span>{country.code} · {country.region}</span></button>) : <div className="search-empty">No matching countries in the demo data.</div>}</div>}
           </>}
 
-          <FilterBar range={range} setRange={setRange} region={region} setRegion={setRegion} source={source} setSource={setSource} resultCount={region === 'All regions' ? 195 : filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
+          <FilterBar range={range} setRange={setRange} region={region} setRegion={setRegion} source={source} setSource={setSource} resultCount={filteredCountries.length} onReset={() => { setRange('12 months'); setRegion('All regions'); setSource('All sources') }} />
 
           {activeView === 'overview' && <OverviewView filteredCountries={filteredCountries} monthlyData={filteredSeries} sourceList={visibleSources} />}
           {activeView === 'country' && <CountryView dataset={dashboardData} selectedCountry={selectedCountry} setSelectedCountry={setSelectedCountry} region={region} range={range} />}
@@ -237,7 +237,7 @@ function getViewDescription(view: ViewKey) {
 function FilterBar({ range, setRange, region, setRegion, source, setSource, resultCount, onReset }: { range: string; setRange: (value: string) => void; region: string; setRegion: (value: string) => void; source: string; setSource: (value: string) => void; resultCount: number; onReset: () => void }) {
   return (
     <div className="filter-bar">
-      <div className="filter-context"><span className="filter-label">Filters</span><span className="filter-separator" /><span className="filter-result">Showing {resultCount} countries</span></div>
+      <div className="filter-context"><span className="filter-label">Filters</span><span className="filter-separator" /><span className="filter-result">Showing {resultCount} sample countries</span></div>
       <div className="filter-controls">
         <FilterSelect label="Time range" value={range} options={['12 months', '6 months', '3 months', 'This year']} onChange={setRange} />
         <FilterSelect label="Region" value={region} options={['All regions', 'Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania']} onChange={setRegion} />
