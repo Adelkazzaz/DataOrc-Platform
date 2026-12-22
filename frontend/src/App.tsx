@@ -221,17 +221,17 @@ function FilterBar({ range, setRange, region, setRegion, source, setSource, resu
     <div className="filter-bar">
       <div className="filter-context"><span className="filter-label">Filters</span><span className="filter-separator" /><span className="filter-result">Showing {resultCount} countries</span></div>
       <div className="filter-controls">
-        <FilterSelect value={range} options={['12 months', '6 months', '3 months', 'This year']} onChange={setRange} />
-        <FilterSelect value={region} options={['All regions', 'Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania']} onChange={setRegion} />
-        <FilterSelect value={source} options={['All sources', 'NASA POWER', 'Ember', 'World Bank', 'OWID Energy']} onChange={setSource} />
+        <FilterSelect label="Time range" value={range} options={['12 months', '6 months', '3 months', 'This year']} onChange={setRange} />
+        <FilterSelect label="Region" value={region} options={['All regions', 'Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania']} onChange={setRegion} />
+        <FilterSelect label="Source" value={source} options={['All sources', 'NASA POWER', 'Ember', 'World Bank', 'OWID Energy']} onChange={setSource} />
         <button className="reset-filter" onClick={onReset}>Reset</button>
       </div>
     </div>
   )
 }
 
-function FilterSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (value: string) => void }) {
-  return <label className="filter-select"><select value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={14} /></label>
+function FilterSelect({ value, options, onChange, label }: { value: string; options: string[]; onChange: (value: string) => void; label: string }) {
+  return <label className="filter-select"><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option}>{option}</option>)}</select><ChevronDown size={14} /></label>
 }
 
 function OverviewView({ filteredCountries, monthlyData, sourceList, lastSync }: { filteredCountries: Country[]; monthlyData: MonthlyPoint[]; sourceList: Source[]; lastSync: string }) {
